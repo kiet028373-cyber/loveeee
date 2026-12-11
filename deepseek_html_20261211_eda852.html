@@ -1,0 +1,1751 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="theme-color" content="#06010c">
+<title>Heart Galaxy · Galaxia de Corazón</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Great+Vibes&family=Quicksand:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  html, body {
+    width: 100%; height: 100%;
+    overflow: hidden;
+    background: #06010c;
+    font-family: 'Quicksand', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+    -webkit-tap-highlight-color: transparent;
+    -webkit-user-select: none; user-select: none;
+    overscroll-behavior: none;
+  }
+
+  #app { position: fixed; inset: 0; }
+  #app canvas { display: block; touch-action: none; }
+
+  /* ---------- 2D intro overlay ---------- */
+  #introCanvas {
+    position: fixed;
+    inset: 0;
+    z-index: 20;
+    pointer-events: none;
+    display: block;
+  }
+
+  /* ---------- Floating cursive title ---------- */
+  #loveText {
+    position: fixed;
+    left: 0; top: 0;
+    pointer-events: none;
+    font-family: 'Great Vibes', 'Segoe Script', 'Brush Script MT', cursive;
+    font-size: clamp(34px, 9vw, 82px);
+    line-height: 1;
+    color: #ffb3d1;
+    white-space: nowrap;
+    will-change: transform, opacity;
+    transform: translate(-9999px, -9999px);
+    opacity: 0;
+    text-shadow:
+      0 0 6px  #ffd0e4,
+      0 0 14px #ff4f9a,
+      0 0 26px #ff2a85,
+      0 0 46px rgba(255, 42, 133, 0.75),
+      0 0 80px rgba(255, 42, 133, 0.45);
+    z-index: 10;
+  }
+
+  /* ---------- Bottom UI bar ---------- */
+  #ui {
+    position: fixed;
+    left: 50%;
+    bottom: max(16px, env(safe-area-inset-bottom));
+    transform: translateX(-50%);
+    display: flex;
+    gap: 8px;
+    padding: 7px;
+    border-radius: 999px;
+    background: rgba(36, 6, 48, 0.38);
+    border: 1px solid rgba(255, 140, 190, 0.28);
+    -webkit-backdrop-filter: blur(16px);
+    backdrop-filter: blur(16px);
+    box-shadow: 0 0 26px rgba(255, 42, 133, 0.28), inset 0 1px 0 rgba(255,255,255,0.10);
+    z-index: 15;
+  }
+
+  .uiBtn {
+    display: flex; align-items: center; gap: 7px;
+    padding: 10px 17px;
+    border-radius: 999px;
+    background: rgba(255, 42, 133, 0.12);
+    border: 1px solid rgba(255, 140, 190, 0.32);
+    color: #ffd6e8;
+    font-family: inherit;
+    font-size: 13.5px;
+    font-weight: 700;
+    letter-spacing: .5px;
+    cursor: pointer;
+    transition: background .25s ease, box-shadow .25s ease, transform .15s ease, color .25s ease;
+    -webkit-tap-highlight-color: transparent;
+  }
+  .uiBtn .ico { font-size: 15px; line-height: 1; }
+  .uiBtn:hover { background: rgba(255, 42, 133, 0.28); box-shadow: 0 0 20px rgba(255, 42, 133, .55); }
+  .uiBtn:active { transform: scale(0.94); }
+  .uiBtn.active {
+    background: rgba(255, 42, 133, 0.48);
+    color: #fff;
+    box-shadow: 0 0 24px rgba(255, 42, 133, .85), inset 0 0 14px rgba(255,255,255,.15);
+    border-color: rgba(255, 190, 220, 0.7);
+  }
+
+  /* ---------- Hint ---------- */
+  #hint {
+    position: fixed;
+    left: 50%; top: 22px;
+    transform: translateX(-50%);
+    color: rgba(255, 195, 220, 0.78);
+    font-size: 12.5px;
+    letter-spacing: 1.4px;
+    text-transform: uppercase;
+    font-weight: 600;
+    pointer-events: none;
+    text-shadow: 0 0 12px rgba(255, 42, 133, .8);
+    z-index: 12;
+    transition: opacity 1.2s ease;
+    white-space: nowrap;
+  }
+  #hint.gone { opacity: 0; }
+
+  /* ---------- Love note popup ---------- */
+  #noteOverlay {
+    position: fixed; inset: 0;
+    display: flex; align-items: center; justify-content: center;
+    padding: 22px;
+    background: rgba(6, 1, 12, 0.42);
+    -webkit-backdrop-filter: blur(9px);
+    backdrop-filter: blur(9px);
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity .35s ease;
+    z-index: 30;
+  }
+  #noteOverlay.show { opacity: 1; pointer-events: auto; }
+
+  #noteCard {
+    position: relative;
+    width: 100%;
+    max-width: 380px;
+    padding: 30px 26px 22px;
+    border-radius: 24px;
+    text-align: center;
+    color: #ffe6f1;
+    background:
+      linear-gradient(158deg, rgba(255, 130, 185, 0.20), rgba(130, 70, 220, 0.14) 55%, rgba(255, 42, 133, 0.10));
+    border: 1px solid rgba(255, 180, 215, 0.36);
+    -webkit-backdrop-filter: blur(22px) saturate(150%);
+    backdrop-filter: blur(22px) saturate(150%);
+    box-shadow:
+      0 0 46px rgba(255, 42, 133, 0.35),
+      0 18px 50px rgba(0, 0, 0, 0.55),
+      inset 0 1px 0 rgba(255, 255, 255, 0.28);
+    transform: translateY(26px) scale(0.9);
+    opacity: 0;
+    transition: transform .5s cubic-bezier(.18,.9,.28,1.35), opacity .35s ease;
+  }
+  #noteOverlay.show #noteCard { transform: translateY(0) scale(1); opacity: 1; }
+
+  #noteCard .noteHeart {
+    font-size: 30px;
+    line-height: 1;
+    margin-bottom: 10px;
+    filter: drop-shadow(0 0 12px rgba(255, 42, 133, .95));
+    animation: notePulse 1.6s ease-in-out infinite;
+  }
+  @keyframes notePulse {
+    0%, 100% { transform: scale(1); }
+    18%      { transform: scale(1.22); }
+    36%      { transform: scale(1.02); }
+    52%      { transform: scale(1.13); }
+  }
+
+  #noteCard h2 {
+    font-size: 12px;
+    font-weight: 700;
+    letter-spacing: 3.5px;
+    text-transform: uppercase;
+    color: #ffa8ce;
+    margin-bottom: 14px;
+    text-shadow: 0 0 14px rgba(255, 42, 133, .8);
+  }
+
+  #noteText {
+    font-family: 'Great Vibes', 'Segoe Script', cursive;
+    font-size: 26px;
+    line-height: 1.45;
+    color: #ffeaf4;
+    text-shadow: 0 0 18px rgba(255, 120, 180, 0.75);
+    margin-bottom: 22px;
+    word-break: break-word;
+  }
+
+  #noteClose {
+    font-family: inherit;
+    font-size: 13px;
+    font-weight: 700;
+    letter-spacing: 1.4px;
+    text-transform: uppercase;
+    padding: 11px 26px;
+    border-radius: 999px;
+    cursor: pointer;
+    color: #fff;
+    background: rgba(255, 42, 133, 0.34);
+    border: 1px solid rgba(255, 170, 210, 0.55);
+    transition: background .25s ease, box-shadow .25s ease, transform .15s ease;
+  }
+  #noteClose:hover {
+    background: rgba(255, 42, 133, 0.62);
+    box-shadow: 0 0 26px rgba(255, 42, 133, .8);
+  }
+  #noteClose:active { transform: scale(0.95); }
+
+  @media (max-width: 480px) {
+    #noteText { font-size: 22px; }
+    .uiBtn { padding: 9px 14px; font-size: 12.5px; }
+    #hint { font-size: 10.5px; letter-spacing: 1px; }
+  }
+</style>
+</head>
+<body>
+
+<div id="app"></div>
+<canvas id="introCanvas"></canvas>
+<div id="loveText">loveeee</div>
+<div id="hint" class="gone">Drag to explore · Tap the heart 💗</div>
+
+<div id="ui">
+  <button id="musicBtn" class="uiBtn"><span class="ico">♪</span><span>Music</span></button>
+  <button id="replayBtn" class="uiBtn" title="Replay Intro / Warp"><span class="ico">↻</span><span>Replay</span></button>
+</div>
+
+<div id="noteOverlay">
+  <div id="noteCard">
+    <div class="noteHeart">💗</div>
+    <h2>Love Note</h2>
+    <p id="noteText">…</p>
+    <button id="noteClose">Close ✕</button>
+  </div>
+</div>
+
+<script type="importmap">
+{
+  "imports": {
+    "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js",
+    "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"
+  }
+}
+</script>
+
+<script type="module">
+import * as THREE from 'three';
+import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+
+/* =========================================================
+   Helpers
+   ========================================================= */
+const TAU = Math.PI * 2;
+const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
+
+function easeOutCubic(x) { return 1 - Math.pow(1 - x, 3); }
+function easeOutBack(x) {
+  const c1 = 1.70158, c3 = c1 + 1;
+  return 1 + c3 * Math.pow(x - 1, 3) + c1 * Math.pow(x - 1, 2);
+}
+
+/* =========================================================
+   DOM refs
+   ========================================================= */
+const container   = document.getElementById('app');
+const introCanvas = document.getElementById('introCanvas');
+const ictx        = introCanvas.getContext('2d');
+const loveTextEl  = document.getElementById('loveText');
+const hintEl      = document.getElementById('hint');
+const overlayEl   = document.getElementById('noteOverlay');
+const noteTextEl  = document.getElementById('noteText');
+const noteCloseEl = document.getElementById('noteClose');
+const musicBtn    = document.getElementById('musicBtn');
+const replayBtn   = document.getElementById('replayBtn');
+
+/* =========================================================
+   Renderer / Scene / Camera
+   ========================================================= */
+THREE.ColorManagement.enabled = false;
+
+const PR = Math.min(window.devicePixelRatio || 1, 2);
+
+const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
+renderer.setPixelRatio(PR);
+renderer.setSize(window.innerWidth, window.innerHeight);
+renderer.setClearColor(0x06010c, 1);
+container.appendChild(renderer.domElement);
+
+const scene = new THREE.Scene();
+
+const camera = new THREE.PerspectiveCamera(55, window.innerWidth / window.innerHeight, 0.1, 1200);
+
+function initialCameraPos() {
+  const portrait = window.innerHeight > window.innerWidth;
+  return new THREE.Vector3(0, portrait ? 6 : 7, portrait ? 31 : 25);
+}
+camera.position.copy(initialCameraPos());
+
+const controls = new OrbitControls(camera, renderer.domElement);
+controls.enableDamping = true;
+controls.dampingFactor = 0.065;
+controls.rotateSpeed = 0.62;
+controls.zoomSpeed = 0.85;
+controls.panSpeed = 0.6;
+controls.minDistance = 6;
+controls.maxDistance = 90;
+controls.target.set(0, 0, 0);
+controls.enabled = false; // locked during intro
+
+/* Shared uniforms */
+const uPixelScale = { value: 900 };
+const uTime = { value: 0 };
+
+/* =========================================================
+   Textures
+   ========================================================= */
+function makeCircleTexture() {
+  const s = 64;
+  const c = document.createElement('canvas');
+  c.width = c.height = s;
+  const ctx = c.getContext('2d');
+  const g = ctx.createRadialGradient(s / 2, s / 2, 0, s / 2, s / 2, s / 2);
+  g.addColorStop(0.00, 'rgba(255,255,255,1)');
+  g.addColorStop(0.30, 'rgba(255,255,255,0.82)');
+  g.addColorStop(0.62, 'rgba(255,255,255,0.24)');
+  g.addColorStop(1.00, 'rgba(255,255,255,0)');
+  ctx.fillStyle = g;
+  ctx.fillRect(0, 0, s, s);
+  const t = new THREE.CanvasTexture(c);
+  t.needsUpdate = true;
+  return t;
+}
+
+function makeGlowTexture() {
+  const s = 256;
+  const c = document.createElement('canvas');
+  c.width = c.height = s;
+  const ctx = c.getContext('2d');
+  const g = ctx.createRadialGradient(s / 2, s / 2, 0, s / 2, s / 2, s / 2);
+  g.addColorStop(0.00, 'rgba(255,255,255,1)');
+  g.addColorStop(0.18, 'rgba(255,190,225,0.72)');
+  g.addColorStop(0.42, 'rgba(255,90,165,0.30)');
+  g.addColorStop(0.72, 'rgba(200,60,160,0.08)');
+  g.addColorStop(1.00, 'rgba(120,0,90,0)');
+  ctx.fillStyle = g;
+  ctx.fillRect(0, 0, s, s);
+  const t = new THREE.CanvasTexture(c);
+  t.needsUpdate = true;
+  return t;
+}
+
+function makeHeartTexture() {
+  const s = 64;
+  const c = document.createElement('canvas');
+  c.width = c.height = s;
+  const ctx = c.getContext('2d');
+  ctx.translate(s / 2, s / 2 + 1);
+  const k = s / 34;
+  ctx.beginPath();
+  ctx.moveTo(0, 11 * k);
+  ctx.bezierCurveTo(-13 * k, -1 * k, -8.5 * k, -14 * k, 0, -6.5 * k);
+  ctx.bezierCurveTo(8.5 * k, -14 * k, 13 * k, -1 * k, 0, 11 * k);
+  ctx.closePath();
+  ctx.shadowColor = 'rgba(255,255,255,1)';
+  ctx.shadowBlur = 7;
+  ctx.fillStyle = 'rgba(255,255,255,1)';
+  ctx.fill();
+  ctx.fill();
+  const t = new THREE.CanvasTexture(c);
+  t.needsUpdate = true;
+  return t;
+}
+
+const TEX_CIRCLE = makeCircleTexture();
+const TEX_GLOW   = makeGlowTexture();
+const TEX_HEART  = makeHeartTexture();
+
+/* =========================================================
+   Shaders
+   ========================================================= */
+const POINTS_VS = `
+  attribute float aSize;
+  attribute vec3 aColor;
+  uniform float uPixelScale;
+  varying vec3 vColor;
+  void main() {
+    vec4 mv = modelViewMatrix * vec4(position, 1.0);
+    gl_Position = projectionMatrix * mv;
+    gl_PointSize = aSize * uPixelScale / max(-mv.z, 0.001);
+    vColor = aColor;
+  }
+`;
+
+const POINTS_FS = `
+  uniform sampler2D uMap;
+  uniform float uOpacity;
+  varying vec3 vColor;
+  void main() {
+    vec4 t = texture2D(uMap, gl_PointCoord);
+    float a = t.a * uOpacity;
+    if (a < 0.004) discard;
+    gl_FragColor = vec4(vColor, a);
+  }
+`;
+
+const POOL_VS = `
+  attribute float aSize;
+  attribute vec3 aColor;
+  attribute float aAlpha;
+  uniform float uPixelScale;
+  varying vec3 vColor;
+  varying float vAlpha;
+  void main() {
+    vec4 mv = modelViewMatrix * vec4(position, 1.0);
+    gl_Position = projectionMatrix * mv;
+    gl_PointSize = aSize * uPixelScale / max(-mv.z, 0.001);
+    vColor = aColor;
+    vAlpha = aAlpha;
+  }
+`;
+
+const POOL_FS = `
+  uniform sampler2D uMap;
+  varying vec3 vColor;
+  varying float vAlpha;
+  void main() {
+    vec4 t = texture2D(uMap, gl_PointCoord);
+    float a = t.a * vAlpha;
+    if (a < 0.004) discard;
+    gl_FragColor = vec4(vColor, a);
+  }
+`;
+
+const STAR_VS = `
+  attribute float aSize;
+  attribute vec3 aColor;
+  attribute float aPhase;
+  uniform float uTime;
+  uniform float uPixelScale;
+  varying vec3 vColor;
+  varying float vAlpha;
+  void main() {
+    vec4 mv = modelViewMatrix * vec4(position, 1.0);
+    gl_Position = projectionMatrix * mv;
+    float tw = 0.5 + 0.5 * sin(uTime * 2.1 + aPhase * 6.28318);
+    vAlpha = 0.28 + 0.72 * tw;
+    vColor = aColor;
+    gl_PointSize = aSize * uPixelScale / max(-mv.z, 1.0) * (0.65 + 0.7 * tw);
+  }
+`;
+
+const STAR_FS = `
+  varying vec3 vColor;
+  varying float vAlpha;
+  void main() {
+    vec2 d = gl_PointCoord - 0.5;
+    float r = length(d);
+    float a = smoothstep(0.5, 0.02, r);
+    a = pow(a, 1.7);
+    if (a < 0.004) discard;
+    gl_FragColor = vec4(vColor, a * vAlpha);
+  }
+`;
+
+function makePointsMaterial(tex, blending, opacity) {
+  return new THREE.ShaderMaterial({
+    uniforms: {
+      uMap: { value: tex },
+      uOpacity: { value: opacity },
+      uPixelScale: uPixelScale
+    },
+    vertexShader: POINTS_VS,
+    fragmentShader: POINTS_FS,
+    transparent: true,
+    depthWrite: false,
+    blending: blending
+  });
+}
+
+/* =========================================================
+   Starfield (twinkling background)
+   ========================================================= */
+let starMat = null;
+
+(function buildStars() {
+  const COUNT = 2600;
+  const pos = new Float32Array(COUNT * 3);
+  const col = new Float32Array(COUNT * 3);
+  const siz = new Float32Array(COUNT);
+  const pha = new Float32Array(COUNT);
+
+  const palette = [
+    new THREE.Color(0xffffff),
+    new THREE.Color(0xffd9ec),
+    new THREE.Color(0xcbb6ff),
+    new THREE.Color(0xa8d8ff),
+    new THREE.Color(0xfff2f8),
+    new THREE.Color(0xff9fc8)
+  ];
+
+  for (let i = 0; i < COUNT; i++) {
+    const r = 130 + Math.random() * 260;
+    const u = Math.random() * 2 - 1;
+    const th = Math.random() * TAU;
+    const sq = Math.sqrt(1 - u * u);
+    pos[i * 3]     = Math.cos(th) * sq * r;
+    pos[i * 3 + 1] = u * r;
+    pos[i * 3 + 2] = Math.sin(th) * sq * r;
+
+    const c = palette[(Math.random() * palette.length) | 0];
+    col[i * 3]     = c.r;
+    col[i * 3 + 1] = c.g;
+    col[i * 3 + 2] = c.b;
+
+    siz[i] = 1.0 + Math.random() * Math.random() * 6.5;
+    pha[i] = Math.random();
+  }
+
+  const geo = new THREE.BufferGeometry();
+  geo.setAttribute('position', new THREE.BufferAttribute(pos, 3));
+  geo.setAttribute('aColor',   new THREE.BufferAttribute(col, 3));
+  geo.setAttribute('aSize',    new THREE.BufferAttribute(siz, 1));
+  geo.setAttribute('aPhase',   new THREE.BufferAttribute(pha, 1));
+
+  starMat = new THREE.ShaderMaterial({
+    uniforms: {
+      uTime: { value: 0 },
+      uPixelScale: uPixelScale
+    },
+    vertexShader: STAR_VS,
+    fragmentShader: STAR_FS,
+    transparent: true,
+    depthWrite: false,
+    blending: THREE.AdditiveBlending
+  });
+
+  const stars = new THREE.Points(geo, starMat);
+  stars.frustumCulled = false;
+  scene.add(stars);
+})();
+
+/* =========================================================
+   Spiral galaxy arms
+   ========================================================= */
+const galaxyGroup = new THREE.Group();
+scene.add(galaxyGroup);
+
+const ARM_COUNT = 5;
+const SPIN = 0.34;
+let galaxyMat = null;
+
+(function buildGalaxy() {
+  const COUNT = 14000;
+  const pos = new Float32Array(COUNT * 3);
+  const col = new Float32Array(COUNT * 3);
+  const siz = new Float32Array(COUNT);
+
+  const cInk    = new THREE.Color(0xff2a85);
+  const cPink   = new THREE.Color(0xff66a3);
+  const cViolet = new THREE.Color(0xa855f7);
+  const cViolet2= new THREE.Color(0x7c5cff);
+  const cWhite  = new THREE.Color(0xffffff);
+
+  function randn() {
+    return (Math.random() + Math.random() + Math.random() - 1.5) / 1.5;
+  }
+
+  for (let i = 0; i < COUNT; i++) {
+    const r = 2.9 + Math.pow(Math.random(), 0.62) * 9.4;
+    const arm = i % ARM_COUNT;
+    const armAngle = arm * (TAU / ARM_COUNT) + r * SPIN;
+
+    const spread = 0.14 + r * 0.052;
+    const a = armAngle + randn() * spread * 1.7;
+    const rr = r + randn() * 0.65;
+
+    const x = Math.cos(a) * rr;
+    const z = Math.sin(a) * rr;
+    const ySpread = Math.max(0.22, 0.85 - r * 0.045);
+    const y = randn() * ySpread;
+
+    pos[i * 3]     = x;
+    pos[i * 3 + 1] = y;
+    pos[i * 3 + 2] = z;
+
+    const t = Math.random();
+    let c;
+    if (r < 5.0) {
+      c = t < 0.45 ? cInk : (t < 0.75 ? cWhite : cPink);
+    } else {
+      if (t < 0.36)      c = cPink;
+      else if (t < 0.62) c = cViolet;
+      else if (t < 0.82) c = cWhite;
+      else if (t < 0.94) c = cViolet2;
+      else               c = cInk;
+    }
+
+    const b = 0.72 + Math.random() * 0.38;
+    col[i * 3]     = c.r * b;
+    col[i * 3 + 1] = c.g * b;
+    col[i * 3 + 2] = c.b * b;
+
+    siz[i] = 0.055 + Math.random() * 0.11;
+  }
+
+  const geo = new THREE.BufferGeometry();
+  geo.setAttribute('position', new THREE.BufferAttribute(pos, 3));
+  geo.setAttribute('aColor',   new THREE.BufferAttribute(col, 3));
+  geo.setAttribute('aSize',    new THREE.BufferAttribute(siz, 1));
+
+  galaxyMat = makePointsMaterial(TEX_CIRCLE, THREE.AdditiveBlending, 0.95);
+  galaxyMat.uniforms.uOpacity.value = 0;
+
+  const pts = new THREE.Points(geo, galaxyMat);
+  pts.frustumCulled = false;
+  galaxyGroup.add(pts);
+})();
+
+/* =========================================================
+   Radiant 3D heart
+   ========================================================= */
+const heartGroup = new THREE.Group();
+scene.add(heartGroup);
+
+const HEART_SCALE = 1.62;
+let heartGlow = null;
+let heartMat = null;
+
+(function buildHeart() {
+  const COUNT = 12000;
+  const pos = new Float32Array(COUNT * 3);
+  const col = new Float32Array(COUNT * 3);
+  const siz = new Float32Array(COUNT);
+
+  const palette = [
+    new THREE.Color(0xff2a85),
+    new THREE.Color(0xff66a3),
+    new THREE.Color(0xff99c2)
+  ];
+
+  for (let i = 0; i < COUNT; i++) {
+    let x = 0, y = 0, z = 0, ok = false;
+    for (let k = 0; k < 260; k++) {
+      x = (Math.random() * 2 - 1) * 1.32;
+      y = (Math.random() * 2 - 1) * 1.32;
+      z = (Math.random() * 2 - 1) * 1.42;
+      const a = x * x + 2.25 * y * y + z * z - 1;
+      if (a * a * a - x * x * z * z * z - 0.1125 * y * y * z * z * z <= 0) {
+        ok = true;
+        break;
+      }
+    }
+    if (!ok) { siz[i] = 0; continue; }
+
+    // heart's "up" (equation +z) becomes world +Y ; flat axis becomes world Z
+    pos[i * 3]     = x * HEART_SCALE;
+    pos[i * 3 + 1] = z * HEART_SCALE;
+    pos[i * 3 + 2] = y * HEART_SCALE;
+
+    const c = palette[(Math.random() * 3) | 0];
+    const b = 0.82 + Math.random() * 0.40;
+    col[i * 3]     = c.r * b;
+    col[i * 3 + 1] = c.g * b;
+    col[i * 3 + 2] = c.b * b;
+
+    siz[i] = 0.050 + Math.random() * 0.062;
+  }
+
+  const geo = new THREE.BufferGeometry();
+  geo.setAttribute('position', new THREE.BufferAttribute(pos, 3));
+  geo.setAttribute('aColor',   new THREE.BufferAttribute(col, 3));
+  geo.setAttribute('aSize',    new THREE.BufferAttribute(siz, 1));
+
+  heartMat = makePointsMaterial(TEX_CIRCLE, THREE.NormalBlending, 0.85);
+  heartMat.uniforms.uOpacity.value = 0;
+
+  const pts = new THREE.Points(geo, heartMat);
+  pts.frustumCulled = false;
+  heartGroup.add(pts);
+
+  // soft radiant halo
+  heartGlow = new THREE.Sprite(new THREE.SpriteMaterial({
+    map: TEX_GLOW,
+    color: 0xff3b8f,
+    transparent: true,
+    opacity: 0,
+    blending: THREE.AdditiveBlending,
+    depthWrite: false
+  }));
+  heartGlow.scale.set(9.5, 9.5, 1);
+  heartGlow.position.set(0, 0.25, 0);
+  heartGroup.add(heartGlow);
+})();
+
+heartGroup.scale.setScalar(0.12);
+
+/* Invisible raycast target for the heart */
+const heartHit = new THREE.Mesh(
+  new THREE.SphereGeometry(1.95, 16, 12),
+  new THREE.MeshBasicMaterial({ visible: false })
+);
+heartHit.position.set(0, 0.1, 0);
+scene.add(heartHit);
+
+/* =========================================================
+   Particle pools (3D stardust / hearts)
+   ========================================================= */
+class ParticlePool {
+  constructor(max, texture) {
+    this.max = max;
+    this.i = 0;
+
+    this.px = new Float32Array(max * 3);
+    this.vx = new Float32Array(max * 3);
+    this.cx = new Float32Array(max * 3);
+    this.sz = new Float32Array(max);
+    this.al = new Float32Array(max);
+    this.a0 = new Float32Array(max);
+    this.lf = new Float32Array(max);
+    this.ml = new Float32Array(max);
+    this.dg = new Float32Array(max);
+    this.gr = new Float32Array(max);
+
+    const geo = new THREE.BufferGeometry();
+    geo.setAttribute('position', new THREE.BufferAttribute(this.px, 3));
+    geo.setAttribute('aColor',   new THREE.BufferAttribute(this.cx, 3));
+    geo.setAttribute('aSize',    new THREE.BufferAttribute(this.sz, 1));
+    geo.setAttribute('aAlpha',   new THREE.BufferAttribute(this.al, 1));
+    this.geo = geo;
+
+    const mat = new THREE.ShaderMaterial({
+      uniforms: {
+        uMap: { value: texture },
+        uPixelScale: uPixelScale
+      },
+      vertexShader: POOL_VS,
+      fragmentShader: POOL_FS,
+      transparent: true,
+      depthWrite: false,
+      blending: THREE.AdditiveBlending
+    });
+
+    this.points = new THREE.Points(geo, mat);
+    this.points.frustumCulled = false;
+    scene.add(this.points);
+  }
+
+  spawn(x, y, z, vx, vy, vz, size, color, life, alpha, drag, grav) {
+    const i = this.i;
+    this.i = (this.i + 1) % this.max;
+    const i3 = i * 3;
+
+    this.px[i3] = x; this.px[i3 + 1] = y; this.px[i3 + 2] = z;
+    this.vx[i3] = vx; this.vx[i3 + 1] = vy; this.vx[i3 + 2] = vz;
+    this.cx[i3] = color.r; this.cx[i3 + 1] = color.g; this.cx[i3 + 2] = color.b;
+    this.sz[i] = size;
+    this.al[i] = alpha;
+    this.a0[i] = alpha;
+    this.lf[i] = life;
+    this.ml[i] = life;
+    this.dg[i] = drag;
+    this.gr[i] = grav;
+  }
+
+  update(dt) {
+    let any = false;
+    for (let i = 0; i < this.max; i++) {
+      if (this.lf[i] <= 0) continue;
+      this.lf[i] -= dt;
+      if (this.lf[i] <= 0) {
+        this.al[i] = 0;
+        this.sz[i] = 0;
+        any = true;
+        continue;
+      }
+      const i3 = i * 3;
+      const d = Math.pow(this.dg[i], dt * 60);
+      this.vx[i3] *= d;
+      this.vx[i3 + 1] = this.vx[i3 + 1] * d + this.gr[i] * dt;
+      this.vx[i3 + 2] *= d;
+
+      this.px[i3]     += this.vx[i3] * dt;
+      this.px[i3 + 1] += this.vx[i3 + 1] * dt;
+      this.px[i3 + 2] += this.vx[i3 + 2] * dt;
+
+      const f = this.lf[i] / this.ml[i];
+      this.al[i] = this.a0[i] * f * f;
+      any = true;
+    }
+
+    if (any) {
+      this.geo.attributes.position.needsUpdate = true;
+      this.geo.attributes.aColor.needsUpdate = true;
+      this.geo.attributes.aSize.needsUpdate = true;
+      this.geo.attributes.aAlpha.needsUpdate = true;
+    }
+  }
+}
+
+const dustPool  = new ParticlePool(500, TEX_CIRCLE);
+const heartPool = new ParticlePool(260, TEX_HEART);
+
+/* =========================================================
+   Orbiting love orbs
+   ========================================================= */
+const orbDefs = [
+  { r: 4.1,  arm: 0, y:  0.55, color: 0xff5fa8 },
+  { r: 5.9,  arm: 2, y: -0.45, color: 0xff8ec4 },
+  { r: 7.5,  arm: 4, y:  0.70, color: 0xc084fc },
+  { r: 8.9,  arm: 1, y: -0.55, color: 0xff6fb0 },
+  { r: 10.4, arm: 3, y:  0.45, color: 0xffc2e0 },
+  { r: 6.7,  arm: 1, y:  0.85, color: 0xa78bfa },
+  { r: 9.7,  arm: 0, y: -0.65, color: 0xff9ecb }
+];
+
+const orbs = [];
+const orbHitMeshes = [];
+
+(function buildOrbs() {
+  const hitGeo  = new THREE.SphereGeometry(0.78, 10, 8);
+  const coreGeo = new THREE.SphereGeometry(0.22, 16, 12);
+
+  orbDefs.forEach((def, idx) => {
+    const ang = def.arm * (TAU / ARM_COUNT) + def.r * SPIN;
+
+    const g = new THREE.Group();
+    g.position.set(Math.cos(ang) * def.r, def.y, Math.sin(ang) * def.r);
+
+    // invisible hit sphere (object stays visible, material invisible → raycast works)
+    const hit = new THREE.Mesh(hitGeo, new THREE.MeshBasicMaterial({ visible: false }));
+    hit.userData.orbIndex = idx;
+    g.add(hit);
+    orbHitMeshes.push(hit);
+
+    // visible core
+    const core = new THREE.Mesh(coreGeo, new THREE.MeshBasicMaterial({
+      color: def.color,
+      transparent: true,
+      opacity: 1
+    }));
+    g.add(core);
+
+    // glow halo
+    const glow = new THREE.Sprite(new THREE.SpriteMaterial({
+      map: TEX_GLOW,
+      color: def.color,
+      transparent: true,
+      opacity: 0.85,
+      blending: THREE.AdditiveBlending,
+      depthWrite: false
+    }));
+    glow.scale.set(1.9, 1.9, 1);
+    g.add(glow);
+
+    g.visible = false;
+    galaxyGroup.add(g);
+    orbs.push({ group: g, glow, core, baseY: def.y, color: def.color });
+  });
+})();
+
+/* =========================================================
+   Heartbeat / shockwave
+   ========================================================= */
+const ringGeo = new THREE.RingGeometry(0.94, 1.0, 128);
+const rings = [];
+
+let shockTimer = -1;
+
+function heartbeat(t) {
+  const p = (t % 1.5) / 1.5;
+  const d1 = Math.exp(-Math.pow((p - 0.08) / 0.055, 2));
+  const d2 = 0.62 * Math.exp(-Math.pow((p - 0.30) / 0.070, 2));
+  return d1 + d2;
+}
+
+const _c = new THREE.Color();
+
+function triggerHeartbeat() {
+  shockTimer = 0;
+
+  const mat = new THREE.MeshBasicMaterial({
+    color: 0xff5fa8,
+    transparent: true,
+    opacity: 0.95,
+    side: THREE.DoubleSide,
+    blending: THREE.AdditiveBlending,
+    depthWrite: false
+  });
+  const m = new THREE.Mesh(ringGeo, mat);
+  m.rotation.x = -Math.PI / 2;
+  m.position.y = 0;
+  m.scale.setScalar(0.6);
+  scene.add(m);
+  rings.push({ mesh: m, t: 0, dur: 1.9 });
+
+  const N = 170;
+  for (let i = 0; i < N; i++) {
+    const a = (i / N) * TAU + Math.random() * 0.06;
+    const rr = 1.5 + Math.random() * 0.5;
+    const sp = 8.5 + Math.random() * 4.5;
+    _c.setHSL(0.925 + Math.random() * 0.055, 0.88, 0.62 + Math.random() * 0.15);
+    dustPool.spawn(
+      Math.cos(a) * rr, (Math.random() - 0.5) * 0.7, Math.sin(a) * rr,
+      Math.cos(a) * sp, (Math.random() - 0.5) * 1.6, Math.sin(a) * sp,
+      0.14 + Math.random() * 0.22, _c,
+      1.3 + Math.random() * 0.7, 0.95, 0.955, 0.0
+    );
+  }
+}
+
+/* =========================================================
+   Love notes
+   ========================================================= */
+const NOTES = [
+  "You are the gravity that keeps my whole galaxy spinning. 💫",
+  "Every single star up there is just another reason I love you. ✨",
+  "In a universe of beautiful chaos, you are my calm orbit. 🌙",
+  "My heart still beats in the exact rhythm of your name. 💗",
+  "You are made of stardust — and somehow you chose me. 🌌",
+  "I would cross a thousand galaxies just to hold your hand. 💖",
+  "Forever isn't nearly long enough when it's spent with you. ∞"
+];
+
+function openNote(index) {
+  noteTextEl.textContent = NOTES[index % NOTES.length];
+  overlayEl.classList.add('show');
+}
+function closeNote() {
+  overlayEl.classList.remove('show');
+}
+
+noteCloseEl.addEventListener('click', (e) => { e.stopPropagation(); closeNote(); });
+overlayEl.addEventListener('click', (e) => { if (e.target === overlayEl) closeNote(); });
+window.addEventListener('keydown', (e) => { if (e.key === 'Escape') closeNote(); });
+
+/* =========================================================
+   Pointer helpers
+   ========================================================= */
+const raycaster = new THREE.Raycaster();
+const ndc = new THREE.Vector2();
+const _plane = new THREE.Plane();
+const _normal = new THREE.Vector3();
+
+function pointerToPlane(clientX, clientY) {
+  camera.getWorldDirection(_normal);
+  _plane.setFromNormalAndCoplanarPoint(_normal, new THREE.Vector3(0, 0, 0));
+
+  ndc.x = (clientX / window.innerWidth) * 2 - 1;
+  ndc.y = -(clientY / window.innerHeight) * 2 + 1;
+  raycaster.setFromCamera(ndc, camera);
+
+  return raycaster.ray.intersectPlane(_plane, new THREE.Vector3());
+}
+
+function spawnHeartBurst(p) {
+  const N = 22;
+  for (let i = 0; i < N; i++) {
+    const a = Math.random() * TAU;
+    const b = Math.random() * Math.PI - Math.PI / 2;
+    const sp = 0.9 + Math.random() * 2.2;
+    _c.setHSL(0.93 + Math.random() * 0.05, 0.85, 0.68 + Math.random() * 0.18);
+    heartPool.spawn(
+      p.x, p.y, p.z,
+      Math.cos(a) * Math.cos(b) * sp,
+      Math.sin(b) * sp + 0.8,
+      Math.sin(a) * Math.cos(b) * sp,
+      0.22 + Math.random() * 0.24, _c,
+      1.4 + Math.random() * 1.1, 0.95, 0.965, -0.6
+    );
+  }
+  for (let i = 0; i < 10; i++) {
+    const a = Math.random() * TAU;
+    _c.setHSL(0.94, 0.9, 0.75);
+    dustPool.spawn(
+      p.x, p.y, p.z,
+      Math.cos(a) * 1.4, (Math.random() - 0.3) * 1.6, Math.sin(a) * 1.4,
+      0.12 + Math.random() * 0.12, _c,
+      0.7 + Math.random() * 0.5, 0.9, 0.94, -0.4
+    );
+  }
+}
+
+/* =========================================================
+   2D INTRO — luminous line-drawing heart
+   ========================================================= */
+const T_DRAW  = 2.00;   // seconds tracing the outline
+const T_HOLD  = 0.32;   // glow pulse once complete
+const T_BURST = 1.50;   // burst / morph
+const T_TOTAL = T_DRAW + T_HOLD + T_BURST;
+
+let introActive   = true;
+let introT        = 0;
+let burstSpawned  = false;
+
+let revealActive  = false;
+let revealT       = 0;
+let revealScale   = 0.12;
+let revealAlpha   = 0;
+let loveTextAlpha = 0;
+let revealSpinBoost = 0;
+
+// 2D canvas metrics
+let iw = 0, ih = 0, idpr = 1;
+
+// heart path (screen space, CSS px)
+const HEART_N = 560;
+let pts = [];
+let heartScale = 1;
+let heartCX = 0, heartCY = 0;
+
+function resizeIntroCanvas() {
+  idpr = Math.min(window.devicePixelRatio || 1, 2);
+  iw = window.innerWidth;
+  ih = window.innerHeight;
+
+  introCanvas.width  = Math.max(1, Math.floor(iw * idpr));
+  introCanvas.height = Math.max(1, Math.floor(ih * idpr));
+  introCanvas.style.width  = iw + 'px';
+  introCanvas.style.height = ih + 'px';
+
+  ictx.setTransform(idpr, 0, 0, idpr, 0, 0);
+
+  computeHeartPath();
+}
+
+function computeHeartPath() {
+  const s = Math.min(iw, ih) * 0.0175;
+  heartScale = s;
+  heartCX = iw / 2;
+  heartCY = ih / 2;
+
+  const raw = [];
+  let minY = Infinity, maxY = -Infinity;
+
+  for (let i = 0; i <= HEART_N; i++) {
+    const t = (i / HEART_N) * TAU;
+    const st = Math.sin(t);
+    const x = 16 * st * st * st;
+    const y = 13 * Math.cos(t) - 5 * Math.cos(2 * t) - 2 * Math.cos(3 * t) - Math.cos(4 * t);
+    raw.push({ x, y });
+    if (y < minY) minY = y;
+    if (y > maxY) maxY = y;
+  }
+
+  const cyUnit = (minY + maxY) / 2;
+
+  pts = raw.map(p => ({
+    x: heartCX + p.x * s,
+    y: heartCY - (p.y - cyUnit) * s
+  }));
+}
+
+/* --- draw the tracing heart --------------------------------- */
+function strokeHeartPath(count) {
+  const base = Math.max(1.6, heartScale * 0.52);
+  const passes = [
+    [base * 4.6,  'rgba(255,55,135,0.055)'],
+    [base * 2.7,  'rgba(255,77,148,0.10)'],
+    [base * 1.55, 'rgba(255,115,175,0.22)'],
+    [base * 0.85, 'rgba(255,180,215,0.60)'],
+    [base * 0.38, 'rgba(255,255,255,0.92)']
+  ];
+
+  for (let p = 0; p < passes.length; p++) {
+    ictx.beginPath();
+    ictx.moveTo(pts[0].x, pts[0].y);
+    for (let i = 1; i <= count; i++) ictx.lineTo(pts[i].x, pts[i].y);
+    ictx.lineWidth = passes[p][0];
+    ictx.strokeStyle = passes[p][1];
+    ictx.stroke();
+  }
+}
+
+function drawHeart(progress, headAlpha, flash) {
+  ictx.clearRect(0, 0, iw, ih);
+  if (progress <= 0 || pts.length === 0) return;
+
+  const count = Math.max(1, Math.floor(progress * HEART_N));
+
+  ictx.save();
+  ictx.globalCompositeOperation = 'lighter';
+  ictx.lineCap = 'round';
+  ictx.lineJoin = 'round';
+
+  strokeHeartPath(count);
+
+  // pulse flash on the complete contour
+  if (flash > 0.01) {
+    ictx.globalAlpha = flash * 0.9;
+    const base = Math.max(1.6, heartScale * 0.52);
+
+    ictx.beginPath();
+    ictx.moveTo(pts[0].x, pts[0].y);
+    for (let i = 1; i <= count; i++) ictx.lineTo(pts[i].x, pts[i].y);
+    ictx.lineWidth = base * 3.4;
+    ictx.strokeStyle = 'rgba(255,120,180,0.45)';
+    ictx.stroke();
+
+    ictx.lineWidth = base * 1.1;
+    ictx.strokeStyle = 'rgba(255,255,255,0.85)';
+    ictx.stroke();
+    ictx.globalAlpha = 1;
+  }
+
+  // bright glowing head
+  if (headAlpha > 0.01) {
+    ictx.globalAlpha = headAlpha;
+    const h = pts[count];
+    const hr = heartScale * 3.4;
+
+    const g = ictx.createRadialGradient(h.x, h.y, 0, h.x, h.y, hr);
+    g.addColorStop(0.00, 'rgba(255,255,255,1)');
+    g.addColorStop(0.14, 'rgba(255,240,250,0.92)');
+    g.addColorStop(0.34, 'rgba(255,130,185,0.55)');
+    g.addColorStop(0.66, 'rgba(255,60,140,0.18)');
+    g.addColorStop(1.00, 'rgba(255,60,140,0)');
+
+    ictx.fillStyle = g;
+    ictx.beginPath();
+    ictx.arc(h.x, h.y, hr, 0, TAU);
+    ictx.fill();
+
+    ictx.fillStyle = 'rgba(255,255,255,0.95)';
+    ictx.beginPath();
+    ictx.arc(h.x, h.y, heartScale * 0.55, 0, TAU);
+    ictx.fill();
+
+    ictx.globalAlpha = 1;
+  }
+
+  ictx.restore();
+}
+
+/* --- 2D burst particles ------------------------------------- */
+const burstParts = [];
+
+function spawn2DBurst() {
+  const minDim = Math.min(iw, ih);
+
+  // particles seeded along the completed contour
+  const step = Math.max(1, Math.floor(pts.length / 620));
+  for (let i = 0; i < pts.length; i += step) {
+    const p = pts[i];
+    const dx = p.x - heartCX;
+    const dy = p.y - heartCY;
+    const d = Math.hypot(dx, dy) || 1;
+    const ang = Math.atan2(dy, dx) + (Math.random() - 0.5) * 0.55;
+    const sp = (0.45 + Math.random() * 0.85) * minDim;
+
+    const life = 0.85 + Math.random() * 0.6;
+    burstParts.push({
+      x: p.x, y: p.y,
+      vx: Math.cos(ang) * sp,
+      vy: Math.sin(ang) * sp,
+      life, maxLife: life,
+      size: minDim * (0.0020 + Math.random() * 0.0042)
+    });
+  }
+
+  // extra inner sparkle
+  for (let i = 0; i < 190; i++) {
+    const a = Math.random() * TAU;
+    const r = Math.random() * minDim * 0.21;
+    const x = heartCX + Math.cos(a) * r;
+    const y = heartCY + Math.sin(a) * r * 0.92;
+    const ang = Math.atan2(y - heartCY, x - heartCX) + (Math.random() - 0.5) * 0.95;
+    const sp = (0.30 + Math.random() * 1.0) * minDim;
+
+    const life = 0.75 + Math.random() * 0.65;
+    burstParts.push({
+      x, y,
+      vx: Math.cos(ang) * sp,
+      vy: Math.sin(ang) * sp,
+      life, maxLife: life,
+      size: minDim * (0.0016 + Math.random() * 0.0036)
+    });
+  }
+}
+
+function update2DBurst(dt) {
+  for (let i = burstParts.length - 1; i >= 0; i--) {
+    const p = burstParts[i];
+    p.life -= dt;
+    if (p.life <= 0) { burstParts.splice(i, 1); continue; }
+
+    p.x += p.vx * dt;
+    p.y += p.vy * dt;
+
+    const drag = Math.pow(0.5, dt);
+    p.vx *= drag;
+    p.vy *= drag;
+    p.vy -= Math.min(iw, ih) * 0.012 * dt; // slight upward drift
+  }
+}
+
+function draw2DBurst(contourAlpha) {
+  ictx.clearRect(0, 0, iw, ih);
+
+  ictx.save();
+  ictx.globalCompositeOperation = 'lighter';
+  ictx.lineCap = 'round';
+  ictx.lineJoin = 'round';
+
+  // the contour expands and fades as it bursts
+  if (contourAlpha > 0.01) {
+    const grow = 1 + (1 - contourAlpha) * 0.4;
+    ictx.globalAlpha = contourAlpha;
+    ictx.translate(heartCX, heartCY);
+    ictx.scale(grow, grow);
+    ictx.translate(-heartCX, -heartCY);
+    strokeHeartPath(HEART_N);
+    ictx.setTransform(idpr, 0, 0, idpr, 0, 0);
+    ictx.globalAlpha = 1;
+  }
+
+  // bucket particles into 4 alpha tiers
+  const tiers = [[], [], [], []];
+  for (let i = 0; i < burstParts.length; i++) {
+    const p = burstParts[i];
+    const a = p.life / p.maxLife;
+    const ti = a > 0.72 ? 3 : a > 0.46 ? 2 : a > 0.22 ? 1 : 0;
+    tiers[ti].push(p);
+  }
+
+  const fills = [
+    'rgba(255,90,160,0.16)',
+    'rgba(255,120,180,0.28)',
+    'rgba(255,165,210,0.46)',
+    'rgba(255,225,245,0.78)'
+  ];
+  const radMul = [0.9, 1.0, 1.1, 1.25];
+
+  for (let ti = 0; ti < 4; ti++) {
+    const arr = tiers[ti];
+    if (arr.length === 0) continue;
+
+    ictx.fillStyle = fills[ti];
+    ictx.beginPath();
+    for (let i = 0; i < arr.length; i++) {
+      const p = arr[i];
+      const r = Math.max(0.6, p.size * radMul[ti]);
+      ictx.moveTo(p.x + r, p.y);
+      ictx.arc(p.x, p.y, r, 0, TAU);
+    }
+    ictx.fill();
+  }
+
+  ictx.restore();
+}
+
+/* --- intro state machine ------------------------------------ */
+function startReveal() {
+  revealActive = true;
+  revealT = 0;
+  revealScale = 0.12;
+  revealAlpha = 0;
+  loveTextAlpha = 0;
+  revealSpinBoost = 3.6;
+
+  orbs.forEach(o => { o.group.visible = true; });
+}
+
+function finishIntro() {
+  introActive = false;
+  introCanvas.style.display = 'none';
+  introCanvas.style.opacity = '1';
+  controls.enabled = true;
+  showHint();
+}
+
+let hintTimer = null;
+function showHint() {
+  hintEl.classList.remove('gone');
+  clearTimeout(hintTimer);
+  hintTimer = setTimeout(() => hintEl.classList.add('gone'), 6500);
+}
+
+function updateIntro(dt) {
+  if (!introActive) return;
+
+  introT += dt;
+
+  if (introT < T_DRAW) {
+    // ---- tracing phase ----
+    const u = introT / T_DRAW;
+    const pr = u < 0.5 ? 2 * u * u : 1 - Math.pow(-2 * u + 2, 2) / 2;
+    drawHeart(pr, 1, 0);
+  } else if (introT < T_DRAW + T_HOLD) {
+    // ---- hold + single pulse ----
+    const u = (introT - T_DRAW) / T_HOLD;
+    drawHeart(1, 1 - u, Math.sin(u * Math.PI));
+  } else {
+    // ---- burst / morph ----
+    if (!burstSpawned) {
+      burstSpawned = true;
+      spawn2DBurst();
+      startReveal();
+    }
+
+    const u = (introT - T_DRAW - T_HOLD) / T_BURST;
+    update2DBurst(dt);
+    draw2DBurst(Math.max(0, 1 - u * 3.2));
+
+    // fade the 2D overlay out during the last 40 %
+    const fade = u < 0.6 ? 1 : Math.max(0, 1 - (u - 0.6) / 0.4);
+    introCanvas.style.opacity = String(fade);
+
+    if (introT >= T_TOTAL) finishIntro();
+  }
+}
+
+function resetIntro() {
+  introActive = true;
+  introT = 0;
+  burstSpawned = false;
+
+  revealActive = false;
+  revealT = 0;
+  revealScale = 0.12;
+  revealAlpha = 0;
+  loveTextAlpha = 0;
+  revealSpinBoost = 0;
+
+  burstParts.length = 0;
+
+  // hide the 3D world again
+  galaxyMat.uniforms.uOpacity.value = 0;
+  heartMat.uniforms.uOpacity.value = 0;
+  heartGlow.material.opacity = 0;
+  heartGroup.scale.setScalar(0.12);
+  orbs.forEach(o => { o.group.visible = false; });
+
+  // clear shockwave rings
+  for (let i = rings.length - 1; i >= 0; i--) {
+    scene.remove(rings[i].mesh);
+    rings[i].mesh.material.dispose();
+  }
+  rings.length = 0;
+  shockTimer = -1;
+
+  loveTextEl.style.opacity = '0';
+
+  introCanvas.style.display = 'block';
+  introCanvas.style.opacity = '1';
+
+  controls.enabled = false;
+  hintEl.classList.add('gone');
+
+  // fresh camera for the replay
+  camera.position.copy(initialCameraPos());
+  controls.target.set(0, 0, 0);
+  controls.update();
+}
+
+/* =========================================================
+   Tap / click handling (3D interactions)
+   ========================================================= */
+let downX = 0, downY = 0, downT = 0, downId = null;
+
+renderer.domElement.addEventListener('pointerdown', (e) => {
+  if (introActive) {
+    // tap-to-skip the intro
+    if (introT < T_DRAW + T_HOLD - 0.06) introT = T_DRAW + T_HOLD - 0.06;
+    return;
+  }
+  downX = e.clientX;
+  downY = e.clientY;
+  downT = performance.now();
+  downId = e.pointerId;
+});
+
+function endPointer(e) {
+  if (introActive) return;
+  if (downId === null || e.pointerId !== downId) return;
+  downId = null;
+
+  const dx = e.clientX - downX;
+  const dy = e.clientY - downY;
+  if (Math.hypot(dx, dy) > 11) return;
+  if (performance.now() - downT > 700) return;
+
+  handleTap(e.clientX, e.clientY);
+}
+
+renderer.domElement.addEventListener('pointerup', endPointer);
+renderer.domElement.addEventListener('pointercancel', () => { downId = null; });
+
+function handleTap(cx, cy) {
+  ndc.x = (cx / window.innerWidth) * 2 - 1;
+  ndc.y = -(cy / window.innerHeight) * 2 + 1;
+  raycaster.setFromCamera(ndc, camera);
+
+  // 1) orbiting love orbs
+  const orbHits = raycaster.intersectObjects(orbHitMeshes, false);
+  if (orbHits.length > 0) {
+    const idx = orbHits[0].object.userData.orbIndex;
+
+    const wp = new THREE.Vector3();
+    orbHits[0].object.getWorldPosition(wp);
+    for (let i = 0; i < 26; i++) {
+      const a = Math.random() * TAU;
+      const b = Math.random() * Math.PI - Math.PI / 2;
+      _c.setHSL(0.93 + Math.random() * 0.06, 0.9, 0.7);
+      dustPool.spawn(
+        wp.x, wp.y, wp.z,
+        Math.cos(a) * Math.cos(b) * 2.4, Math.sin(b) * 2.4 + 0.6, Math.sin(a) * Math.cos(b) * 2.4,
+        0.13 + Math.random() * 0.14, _c,
+        0.9 + Math.random() * 0.6, 0.95, 0.94, -0.3
+      );
+    }
+
+    openNote(idx);
+    return;
+  }
+
+  // 2) the central heart
+  const heartHits = raycaster.intersectObject(heartHit, false);
+  if (heartHits.length > 0) {
+    triggerHeartbeat();
+    return;
+  }
+
+  // 3) empty space → gentle burst of tiny hearts
+  const p = pointerToPlane(cx, cy);
+  if (p) spawnHeartBurst(p);
+}
+
+/* =========================================================
+   Cursor / finger stardust trail
+   ========================================================= */
+let lastTrailTime = 0;
+let lastTrailX = -9999;
+let lastTrailY = -9999;
+
+renderer.domElement.addEventListener('pointermove', (e) => {
+  if (introActive) return;
+
+  const now = performance.now();
+  if (now - lastTrailTime < 16) return;
+
+  const dx = e.clientX - lastTrailX;
+  const dy = e.clientY - lastTrailY;
+  if (Math.hypot(dx, dy) < 3) return;
+
+  lastTrailTime = now;
+  lastTrailX = e.clientX;
+  lastTrailY = e.clientY;
+
+  const p = pointerToPlane(e.clientX, e.clientY);
+  if (!p) return;
+
+  for (let i = 0; i < 2; i++) {
+    _c.setHSL(0.92 + Math.random() * 0.07, 0.9, 0.66 + Math.random() * 0.24);
+    dustPool.spawn(
+      p.x + (Math.random() - 0.5) * 0.35,
+      p.y + (Math.random() - 0.5) * 0.35,
+      p.z + (Math.random() - 0.5) * 0.35,
+      (Math.random() - 0.5) * 0.8,
+      (Math.random() - 0.5) * 0.8 + 0.25,
+      (Math.random() - 0.5) * 0.8,
+      0.07 + Math.random() * 0.10, _c,
+      0.6 + Math.random() * 0.7, 0.9, 0.93, -0.15
+    );
+  }
+});
+
+/* =========================================================
+   Replay button (Replay Intro / Warp)
+   ========================================================= */
+replayBtn.addEventListener('click', () => {
+  if (introActive) return;
+  closeNote();
+
+  // warp sparkle burst before restarting
+  for (let i = 0; i < 110; i++) {
+    const a = Math.random() * TAU;
+    const r = 2.2 + Math.random() * 9;
+    _c.setHSL(0.90 + Math.random() * 0.09, 0.9, 0.7);
+    dustPool.spawn(
+      Math.cos(a) * r, (Math.random() - 0.5) * 1.2, Math.sin(a) * r,
+      -Math.sin(a) * 3.2, (Math.random() - 0.5) * 1.0, Math.cos(a) * 3.2,
+      0.10 + Math.random() * 0.16, _c,
+      1.0 + Math.random() * 0.9, 0.9, 0.95, 0
+    );
+  }
+
+  resetIntro();
+});
+
+/* =========================================================
+   Ambient romantic music (WebAudio, fully procedural)
+   ========================================================= */
+let audioCtx = null;
+let masterGain = null;
+let delayNode = null;
+let musicOn = false;
+let musicTimer = null;
+
+const SCALE = [440.00, 493.88, 554.37, 659.25, 739.99, 880.00, 987.77, 1108.73];
+
+function ensureAudio() {
+  if (audioCtx) return;
+  const AC = window.AudioContext || window.webkitAudioContext;
+  audioCtx = new AC();
+
+  masterGain = audioCtx.createGain();
+  masterGain.gain.value = 0.0;
+  masterGain.connect(audioCtx.destination);
+
+  // spatial echo
+  delayNode = audioCtx.createDelay(1.2);
+  delayNode.delayTime.value = 0.46;
+  const fb = audioCtx.createGain(); fb.gain.value = 0.36;
+  const wet = audioCtx.createGain(); wet.gain.value = 0.34;
+  delayNode.connect(fb);
+  fb.connect(delayNode);
+  delayNode.connect(wet);
+  wet.connect(masterGain);
+
+  // warm pad
+  const padGain = audioCtx.createGain();
+  padGain.gain.value = 0.055;
+  padGain.connect(masterGain);
+
+  const padFilter = audioCtx.createBiquadFilter();
+  padFilter.type = 'lowpass';
+  padFilter.frequency.value = 820;
+  padFilter.Q.value = 0.6;
+  padFilter.connect(padGain);
+
+  [110.00, 164.81, 220.00, 277.18].forEach((f, i) => {
+    const o = audioCtx.createOscillator();
+    o.type = i % 2 ? 'sine' : 'triangle';
+    o.frequency.value = f;
+    o.detune.value = Math.random() * 8 - 4;
+
+    const g = audioCtx.createGain();
+    g.gain.value = 0.30 / (i + 1);
+
+    o.connect(g);
+    g.connect(padFilter);
+    o.start();
+  });
+
+  // slow filter sweep
+  const lfo = audioCtx.createOscillator();
+  lfo.type = 'sine';
+  lfo.frequency.value = 0.055;
+  const lfoGain = audioCtx.createGain();
+  lfoGain.gain.value = 320;
+  lfo.connect(lfoGain);
+  lfoGain.connect(padFilter.frequency);
+  lfo.start();
+
+  // gentle arpeggio
+  musicTimer = setInterval(() => {
+    if (!musicOn || !audioCtx) return;
+    const t = audioCtx.currentTime + 0.06;
+
+    const f = SCALE[(Math.random() * SCALE.length) | 0] * (Math.random() < 0.22 ? 2 : 1);
+    playTone(f, t, 2.0, 0.085);
+
+    if (Math.random() < 0.42) {
+      playTone(f * 1.5, t + 0.26, 1.5, 0.048);
+    }
+  }, 900);
+}
+
+function playTone(freq, time, dur, vol) {
+  const o = audioCtx.createOscillator();
+  const g = audioCtx.createGain();
+
+  o.type = 'sine';
+  o.frequency.value = freq;
+
+  g.gain.setValueAtTime(0.0001, time);
+  g.gain.exponentialRampToValueAtTime(vol, time + 0.06);
+  g.gain.exponentialRampToValueAtTime(0.0001, time + dur);
+
+  o.connect(g);
+  g.connect(masterGain);
+  g.connect(delayNode);
+
+  o.start(time);
+  o.stop(time + dur + 0.1);
+}
+
+musicBtn.addEventListener('click', () => {
+  ensureAudio();
+  if (audioCtx.state === 'suspended') audioCtx.resume();
+
+  musicOn = !musicOn;
+  const now = audioCtx.currentTime;
+
+  masterGain.gain.cancelScheduledValues(now);
+  masterGain.gain.setValueAtTime(masterGain.gain.value, now);
+  masterGain.gain.linearRampToValueAtTime(musicOn ? 0.85 : 0.0, now + 1.3);
+
+  musicBtn.classList.toggle('active', musicOn);
+});
+
+/* =========================================================
+   Resize
+   ========================================================= */
+function onResize() {
+  const w = window.innerWidth;
+  const h = window.innerHeight;
+
+  camera.aspect = w / h;
+  camera.updateProjectionMatrix();
+
+  renderer.setSize(w, h);
+
+  // world-units → device-pixels conversion for point sprites
+  const H = renderer.domElement.height;
+  uPixelScale.value = (H * 0.5) / Math.tan(camera.fov * 0.5 * Math.PI / 180);
+
+  resizeIntroCanvas();
+}
+
+window.addEventListener('resize', onResize);
+window.addEventListener('orientationchange', () => setTimeout(onResize, 120));
+
+/* =========================================================
+   Main loop
+   ========================================================= */
+const clock = new THREE.Clock();
+let elapsed = 0;
+
+const textAnchor = new THREE.Vector3(0, 4.0, 0);
+const projVec = new THREE.Vector3();
+
+function animate() {
+  requestAnimationFrame(animate);
+
+  const dt = Math.min(clock.getDelta(), 0.05);
+  elapsed += dt;
+
+  uTime.value = elapsed;
+  if (starMat) starMat.uniforms.uTime.value = elapsed;
+
+  /* ---- intro / reveal ---- */
+  updateIntro(dt);
+
+  if (revealActive) {
+    revealT += dt;
+    const p = Math.min(1, revealT / 1.4);
+
+    const e = easeOutBack(p);
+    revealScale = 0.12 + 0.88 * e;
+    revealAlpha = Math.min(1, p * 1.8);
+    loveTextAlpha = Math.max(0, (p - 0.30) / 0.70);
+    revealSpinBoost = (1 - Math.min(1, p * 1.15)) * 3.6;
+
+    galaxyMat.uniforms.uOpacity.value = 0.95 * revealAlpha;
+    heartMat.uniforms.uOpacity.value  = 0.85 * revealAlpha;
+
+    if (p >= 1) {
+      revealActive = false;
+      revealScale = 1;
+      revealAlpha = 1;
+      loveTextAlpha = 1;
+      revealSpinBoost = 0;
+      galaxyMat.uniforms.uOpacity.value = 0.95;
+      heartMat.uniforms.uOpacity.value  = 0.85;
+    }
+  }
+
+  /* ---- heart pulse ---- */
+  if (shockTimer >= 0) {
+    shockTimer += dt;
+    if (shockTimer > 2.2) shockTimer = -1;
+  }
+
+  const beat = heartbeat(elapsed);
+  let shockScale = 0;
+  if (shockTimer >= 0) {
+    const e = Math.max(0, 1 - shockTimer / 1.4);
+    shockScale = 0.16 * e * Math.abs(Math.sin(shockTimer * 15));
+  }
+
+  const hScale = 1 + beat * 0.072 + shockScale;
+  heartGroup.scale.setScalar(hScale * revealScale);
+
+  heartGlow.material.opacity = (0.30 + beat * 0.24 + shockScale * 1.2) * revealAlpha;
+  const gs = 9.5 * (1 + beat * 0.045 + shockScale * 0.5);
+  heartGlow.scale.set(gs, gs, 1);
+
+  /* ---- galaxy rotation (with warp-in spin) ---- */
+  galaxyGroup.rotation.y += dt * (0.095 + revealSpinBoost);
+
+  /* ---- orbs bobbing ---- */
+  for (let i = 0; i < orbs.length; i++) {
+    const o = orbs[i];
+    o.group.position.y = o.baseY + Math.sin(elapsed * 1.6 + i * 1.7) * 0.34;
+
+    const s = 1 + Math.sin(elapsed * 3.0 + i * 1.3) * 0.13;
+    o.glow.scale.set(1.9 * s, 1.9 * s, 1);
+    o.glow.material.opacity = (0.62 + 0.28 * s) * revealAlpha;
+    o.core.material.opacity = revealAlpha;
+
+    if (revealAlpha > 0.01) o.group.visible = true;
+  }
+
+  /* ---- shockwave rings ---- */
+  for (let i = rings.length - 1; i >= 0; i--) {
+    const r = rings[i];
+    r.t += dt;
+    const p = r.t / r.dur;
+    if (p >= 1) {
+      scene.remove(r.mesh);
+      r.mesh.material.dispose();
+      rings.splice(i, 1);
+      continue;
+    }
+    const sc = 0.6 + p * 17;
+    r.mesh.scale.set(sc, sc, sc);
+    r.mesh.material.opacity = 0.95 * (1 - p) * (1 - p);
+  }
+
+  /* ---- particle pools ---- */
+  dustPool.update(dt);
+  heartPool.update(dt);
+
+  /* ---- floating "loveeee" text projection ---- */
+  textAnchor.set(0, 4.05 + Math.sin(elapsed * 1.15) * 0.16, 0);
+  projVec.copy(textAnchor).project(camera);
+
+  if (projVec.z < 1 && loveTextAlpha > 0.01) {
+    const x = (projVec.x * 0.5 + 0.5) * window.innerWidth;
+    const y = (-projVec.y * 0.5 + 0.5) * window.innerHeight;
+    loveTextEl.style.transform = `translate(${x}px, ${y}px) translate(-50%, -50%)`;
+    loveTextEl.style.opacity = String(loveTextAlpha);
+  } else {
+    loveTextEl.style.opacity = '0';
+  }
+
+  controls.update();
+  renderer.render(scene, camera);
+}
+
+/* =========================================================
+   Boot
+   ========================================================= */
+onResize();
+animate();
+</script>
+</body>
+</html>
